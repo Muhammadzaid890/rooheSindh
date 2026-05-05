@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  /* Luxury Theme Colors */
+  --color-luxury-green: #064E3B;
+  --color-luxury-black: #020617;
+  
+  /* Premium Gradient */
+  --background-image-premium-gradient: linear-gradient(to right, #3b82f6, #a855f7);
+  
+  /* Luxury Fonts */
+  --font-playfair: "Playfair Display", serif;
+  --font-montserrat: "Montserrat", sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-luxury-black);
+    color: white;
+    font-family: var(--font-montserrat);
+  }
+  
+  h1, h2, h3 {
+    font-family: var(--font-playfair);
+  }
+}
