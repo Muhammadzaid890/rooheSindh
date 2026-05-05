@@ -1,37 +1,39 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { db } from '../firebase'; // Firebase config import
+import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 
 /**
- * Unstitched Collection Page
- * Is mein fabric-focused designs aur direct WhatsApp ordering logic hai.
+ * UNSTITCHED COLLECTION PAGE
+ * Is mein Firestore se sirf "unstitched" category ka data fetch ho raha hai.
  */
 const Unstitched = () => {
-  // 1. Unstitched Products Data
-  const products = [
-    {
-      id: 1,
-      name: "Ivory Lawn - 3 Piece",
-      price: "8,500",
-      fabric: "Premium Swiss Lawn",
-      image: "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&q=80"
-    },
-    {
-      id: 2,
-      name: "Crimson Chiffon - 3 Piece",
-      price: "10,500",
-      fabric: "Embroidered Chiffon",
-      image: "https://images.unsplash.com/photo-1585487000160-6ebcfceb0d03?auto=format&fit=crop&q=80"
-    },
-    {
-      id: 3,
-      name: "Ebony Jacquard - Luxury",
-      price: "11,000",
-      fabric: "Self-Jacquard",
-      image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&q=80"
-    }
-  ];
-
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const adminNumber = "923XXXXXXXXX"; // Apna asli number yahan enter karein
+
+  useEffect(() => {
+    // Sirf 'unstitched' category wale ads mangwane ke liye query
+    const q = query(
+      collection(db, "ads"), 
+      where("category", "==", "unstitched"), 
+      orderBy("createdAt", "desc")
+    );
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const adsData = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setProducts(adsData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Firestore Error:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const sendOrder = (pName, pPrice) => {
     const text = `Assalam-o-Alaikum! Mujhe ye *Unstitched Fabric* order karna hai:\n\n*Product:* ${pName}\n*Price:* Rs. ${pPrice}`;
@@ -54,40 +56,50 @@ const Unstitched = () => {
       </motion.header>
 
       {/* Fabric Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-        {products.map((item) => (
-          <motion.div 
-            key={item.id}
-            whileHover={{ y: -8 }}
-            className="group border border-white/5 bg-white/5 overflow-hidden"
-          >
-            {/* Image Section */}
-            <div className="relative aspect-square overflow-hidden">
-              <img 
-                src={item.image} 
-                alt={item.name} 
-                className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" 
-              />
-              <div className="absolute bottom-0 left-0 bg-luxury-green/90 text-white text-[8px] uppercase tracking-widest px-4 py-2">
-                {item.fabric}
-              </div>
-            </div>
-
-            {/* Content Section */}
-            <div className="p-8 text-center bg-black/40">
-              <h3 className="text-lg font-playfair text-white mb-1">{item.name}</h3>
-              <p className="text-luxury-green font-montserrat font-bold mb-6">Rs. {item.price}</p>
-              
-              <button 
-                onClick={() => sendOrder(item.name, item.price)}
-                className="w-full py-4 border border-white/10 hover:border-luxury-green text-white text-[9px] font-bold uppercase tracking-[0.3em] transition-all duration-300 hover:bg-luxury-green/10"
+      {loading ? (
+        <div className="text-white text-center">LOADING COLLECTION...</div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+          {products.length > 0 ? (
+            products.map((item) => (
+              <motion.div 
+                key={item.id}
+                whileHover={{ y: -8 }}
+                className="group border border-white/5 bg-white/5 overflow-hidden"
               >
-                Inquire via WhatsApp
-              </button>
+                {/* Image Section */}
+                <div className="relative aspect-square overflow-hidden">
+                  <img 
+                    src={item.imageUrl || item.image} 
+                    alt={item.title || item.name} 
+                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" 
+                  />
+                  <div className="absolute bottom-0 left-0 bg-luxury-green/90 text-white text-[8px] uppercase tracking-widest px-4 py-2">
+                    {item.description || "PREMIUM FABRIC"}
+                  </div>
+                </div>
+
+                {/* Content Section */}
+                <div className="p-8 text-center bg-black/40">
+                  <h3 className="text-lg font-playfair text-white mb-1">{item.title || item.name}</h3>
+                  <p className="text-luxury-green font-montserrat font-bold mb-6">Rs. {item.price}</p>
+                  
+                  <button 
+                    onClick={() => sendOrder(item.title || item.name, item.price)}
+                    className="w-full py-4 border border-white/10 hover:border-luxury-green text-white text-[9px] font-bold uppercase tracking-[0.3em] transition-all duration-300 hover:bg-luxury-green/10"
+                  >
+                    Inquire via WhatsApp
+                  </button>
+                </div>
+              </motion.div>
+            ))
+          ) : (
+            <div className="text-white text-center col-span-full opacity-50 uppercase tracking-widest text-xs">
+              No Unstitched Fabric available at the moment.
             </div>
-          </motion.div>
-        ))}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
